@@ -29,7 +29,7 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Varësitë përcaktohen në `requirements.txt` (pandas, NumPy dhe openpyxl).
+Varësitë përcaktohen në `requirements.txt` (pandas, NumPy, openpyxl dhe matplotlib për grafikët).
 
 ## Ekzekutimi
 
@@ -59,6 +59,51 @@ Viti i parazgjedhur është 2024. Skripti ekzekuton hapat në rend, ndalon nëse
 | `phase1/05_demographic_features.py` | Llogaritja e popullsisë sipas grupmoshave dhe e treguesve demografikë. |
 | `phase1/06_feature_scaling.py` | Përzgjedhja e veçorive për komunë, evidentimi i përjashtimeve dhe standardizimi për vitin e zgjedhur. |
 | `phase1/07_pca.py` | Reduktimi i dimensionit me PCA përmes SVD-së; parazgjedhja ruan të paktën 90% të variancës. |
+
+## Faza 2: përjashtuesit dhe eksplorimi i të dhënave
+
+Faza 2 kërkon daljet e fazës 1 për të dy vitet, sepse detektimi i përjashtuesve bëhet për 2011 dhe 2024:
+
+```powershell
+.\.venv\Scripts\python.exe run_phase1.py --year 2011
+.\.venv\Scripts\python.exe run_phase1.py --year 2024
+.\.venv\Scripts\python.exe run_phase2.py
+```
+
+`run_phase2.py` ekzekuton me radhë përjashtuesit për të dy vitet, eksplorimin, grafikët dhe testet, dhe ndalon nëse një hap dështon. Përmbledhja ruhet te `results/phase2_summary.txt` dhe log-u te `results/phase2_run.txt`.
+
+| Skripti | Përgjegjësia |
+|---|---|
+| `phase2/01_outlier_detection.py` | Detektimi i përjashtuesve me rregullin IQR (1.5 × IQR) për veçoritë e komunave. |
+| `phase2/02_exploration.py` | Eksplorimi i të dhënave: statistika përmbledhëse dhe analiza multivariante, të lidhura me qëllimet e projektit. |
+| `phase2/03_visualization.py` | Grafikët e eksplorimit (PNG) te `results/figures/`. |
+
+Eksplorimi përdor vetëm 34 komunat pa paralajmërim mbulimi në të dy regjistrimet dhe ndahet sipas qëllimeve:
+
+1. **Gjeneratat:** çdo gjeneratë pesëvjeçare e vitit 2011 ndiqet 13 vjet më vonë në 2024 (p.sh. 0–4 → 13–17). Meqë 13 vjet nuk është shumëfish i 5-ës, madhësia e gjeneratës në 2024 vlerësohet si 2/5 e grupit më të ri dhe 3/5 e grupit më të vjetër që mbulon (supozohet shpërndarje e njëtrajtshme e moshave brenda grupit). Ruajtja (%) = gjenerata 2024 / gjenerata 2011 × 100.
+2. **Raporti gjinor:** meshkuj për 100 femra sipas grupmoshave 15–24, 25–39, 40–64, 15–64 dhe 65+, të ndarë urban/rural, dhe sipas çdo grupmoshe pesëvjeçare në nivel Kosove.
+3. **Plakja brenda komunave:** indeksi i plakjes dhe raporti i varësisë për urban, rural dhe total, ndryshimi 2011→2024 dhe një flamur eksplorues për komunat që në total duken të reja, por pjesa rurale plaket më shpejt.
+0. **Statistika përmbledhëse:** për çdo tregues, sipas vitit dhe vendbanimit: n, mesatarja, devijimi standard, minimumi, kuartilet, mediana, maksimumi, IQR, koeficienti i variacionit (vetëm për vlera pozitive) dhe asimetria. Tabela shfaqet edhe në krye të raportit.
+4. **Analiza multivariante:** matrica e profilit të komunave (bazë për clustering), korrelacionet Pearson dhe Spearman, çiftet me korrelacion të fortë (|r| ≥ 0.7) dhe tabela e kryqëzuar e ruajtjes së fëmijëve sipas shkallës së urbanizimit.
+
+Kujdes gjatë interpretimit:
+
+- Tetë komuna (Graçanicë, Hani i Elezit, Junik, Kllokot, Mamushë, Novobërdë, Partesh, Ranillug) nuk kishin popullsi urbane më 2011. Për to ndarja urban/rural nuk krahasohet mes viteve; rreshtat shënohen me `settlement_reclassified` dhe nuk renditen.
+- Bazat me më pak se 1000 banorë shënohen me `small_base`. Për pjesët urbane ose rurale me më pak se 1000 banorë (p.sh. pjesa rurale e Junikut më 2024 ka 18 banorë), raportet dhe përqindjet nuk llogariten.
+- Raporti gjinor kombëtar urban/rural llogaritet vetëm për komunat me klasifikim urban/rural të pandryshuar.
+- Ndryshimi i gjeneratave përfshin emigrimin, migrimin e brendshëm, vdekshmërinë dhe ndryshimet në mbulimin e regjistrimit; është tregues indirekt i emigrimit.
+
+Tabelat ruhen te `data/processed/exploration/`, raporti te `results/exploration_report.txt` dhe grafikët te `results/figures/`:
+
+| Grafiku | Çfarë tregon |
+|---|---|
+| `01_indicator_distributions.png` | Boxplot-e të treguesve kryesorë, urban/rural, 2011 kundrejt 2024 |
+| `02_retention_histograms.png` | Histogramet e ruajtjes së gjeneratave dhe të ndryshimit të popullsisë |
+| `03_young_adult_retention.png` | Renditja e komunave sipas ruajtjes së gjeneratës 15–29 |
+| `04_sex_ratio_by_age.png` | Raporti gjinor sipas grupmoshës, urban dhe rural, 2011 dhe 2024 |
+| `05_ageing_urban_rural.png` | Plakja urbane kundrejt plakjes rurale brenda komunave |
+| `06_correlation_heatmap.png` | Matrica e korrelacioneve Spearman |
+| `07_scatter_matrix.png` | Matrica e grafikëve të shpërndarjes për katër veçori kryesore |
 
 ### Trajtimi i kërkesës për mostrimin
 
@@ -102,4 +147,4 @@ Workflow-ja kryen testet me `unittest`. Për t’i nisur veçmas:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Testet mbulojnë formulat dhe mungesat në treguesit demografikë, përzgjedhjen/standardizimin e veçorive dhe sjelljen e PCA-së.
+Testet mbulojnë formulat dhe mungesat në treguesit demografikë, përzgjedhjen/standardizimin e veçorive, sjelljen e PCA-së dhe eksplorimin: peshat e gjeneratave, komunat e riklasifikuara, raportet gjinore, maskimin e bazave të vogla dhe statistikat përmbledhëse.
