@@ -29,6 +29,8 @@ def main():
     steps = [
         *[(f"Outlier detection {year}", ["phase2/01_outlier_detection.py", "--year", str(year)])
           for year in YEARS],
+        *[(f"Outlier treatment {year}", ["phase2/01b_outlier_treatment.py", "--year", str(year)])
+          for year in YEARS],
         ("Exploratory statistics", ["phase2/02_exploration.py"]),
         ("Charts", ["phase2/03_visualization.py"]),
         ("Automated tests", ["-m", "unittest", "discover", "-s", "tests", "-v"]),
@@ -56,6 +58,9 @@ def main():
     outliers = {
         year: pd.read_csv(ROOT / f"data/processed/outliers/municipality_outliers_{year}.csv") for year in YEARS
     }
+    reviews = {
+        year: pd.read_csv(ROOT / f"data/processed/outliers/outlier_review_{year}.csv") for year in YEARS
+    }
     exploration = ROOT / "data/processed/exploration"
     pairs = pd.read_csv(exploration / "correlation_pairs.csv")
     figures = sorted((results / "figures").glob("*.png"))
@@ -68,11 +73,17 @@ def main():
             f"Outlier values flagged {year}: {len(table)} "
             f"({table.municipality.nunique()} municipalities)\n" for year, table in outliers.items()
         )
+        + "".join(
+            f"Outlier review {year}: {(review.decision == 'confirmed').sum()} confirmed, "
+            f"{(review.decision == 'false_positive').sum()} false positives removed, "
+            f"{(review.decision == 'data_error').sum()} data errors\n" for year, review in reviews.items()
+        )
         + f"Exploration tables: {len(list(exploration.glob('*.csv')))}\n"
         f"Strong correlation pairs: {int(pairs.strong.sum())}\n"
         f"Charts: {len(figures)}\n\n"
         "OUTPUTS\n"
         "Outliers: data/processed/outliers/\n"
+        "Outlier treatment reports: results/outlier_treatment_report_<year>.txt\n"
         "Exploration tables: data/processed/exploration/\n"
         "Exploration report: results/exploration_report.txt\n"
         "Charts: results/figures/\n"

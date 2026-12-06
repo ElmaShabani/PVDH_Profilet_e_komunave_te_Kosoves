@@ -75,8 +75,20 @@ Faza 2 kërkon daljet e fazës 1 për të dy vitet, sepse detektimi i përjashtu
 | Skripti | Përgjegjësia |
 |---|---|
 | `phase2/01_outlier_detection.py` | Detektimi i përjashtuesve me rregullin IQR (1.5 × IQR) për veçoritë e komunave. |
+| `phase2/01b_outlier_treatment.py` | Shqyrtimi i përjashtuesve dhe mënjanimi i zbulimeve jo të sakta; nxjerr datasetin e pastruar. |
 | `phase2/02_exploration.py` | Eksplorimi i të dhënave: statistika përmbledhëse dhe analiza multivariante, të lidhura me qëllimet e projektit. |
 | `phase2/03_visualization.py` | Grafikët e eksplorimit (PNG) te `results/figures/`. |
+
+### Mënjanimi i zbulimeve jo të sakta
+
+Rregulli IQR në një mostër të vogël (34 komuna) shënon edhe vlera që janë vetëm pak përtej kufirit. Prandaj çdo vlerë e shënuar kontrollohet me dy hapa:
+
+1. **Kontrolli me burimin:** vlera rillogaritet nga qelizat e validuara (`population_validated.csv`). Nëse nuk përputhet, është gabim përpunimi (`data_error`) dhe komuna hiqet nga dataseti i pastruar.
+2. **Kontrolli robust:** z-score i modifikuar = 0.6745 × (x − mediana) / MAD. Nëse |z| > 3.5, përjashtuesi konfirmohet (`confirmed`): është vlerë reale e regjistrimit, mbetet në të dhëna dhe shënohet. Përndryshe zbulimi është pozitiv fals (`false_positive`) dhe hiqet nga lista e përjashtuesve.
+
+Komunat me më pak se 5000 banorë shënohen me `small_population`, sepse te to përqindjet ndryshojnë shumë edhe nga pak njerëz. Ky shënim shërben vetëm për interpretim.
+
+Daljet ruhen te `data/processed/outliers/`: `outlier_review_<vit>.csv` (vendimi dhe arsyeja për çdo zbulim), `confirmed_outliers_<vit>.csv` dhe `cleaned_features_<vit>.csv`. Raporti ruhet te `results/outlier_treatment_report_<vit>.txt`.
 
 Eksplorimi përdor vetëm 34 komunat pa paralajmërim mbulimi në të dy regjistrimet dhe ndahet sipas qëllimeve:
 
