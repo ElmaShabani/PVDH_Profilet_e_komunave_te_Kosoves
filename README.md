@@ -6,7 +6,7 @@ Projekt për përgatitjen dhe analizën e të dhënave demografike të komunave 
 
 Kjo fazë përgatit të dhënat për analiza të mëtejshme. Ajo përfshin kontrollin e cilësisë, pastrimin, validimin, agregimin dhe krijimin e veçorive demografike. Përgatitja për modelim përfshin gjithashtu përzgjedhjen dhe standardizimin e veçorive dhe reduktimin e dimensionit me PCA.
 
-Analizat e gjeneratave, grupimi i komunave (clustering) dhe dashboard-i interaktiv janë punë të fazave të ardhshme. Rezultatet e kësaj faze nuk duhen interpretuar si matje të drejtpërdrejta të emigrimit.
+Analizat e gjeneratave trajtohen në fazën 2 dhe dashboard-i interaktiv në fazën 3; grupimi i komunave (clustering) mbetet punë e ardhshme. Rezultatet e kësaj faze nuk duhen interpretuar si matje të drejtpërdrejta të emigrimit.
 
 ## Burimi i të dhënave
 
@@ -116,6 +116,44 @@ Tabelat ruhen te `data/processed/exploration/`, raporti te `results/exploration_
 | `05_ageing_urban_rural.png` | Plakja urbane kundrejt plakjes rurale brenda komunave |
 | `06_correlation_heatmap.png` | Matrica e korrelacioneve Spearman |
 | `07_scatter_matrix.png` | Matrica e grafikëve të shpërndarjes për katër veçori kryesore |
+
+## Faza 3: vizualizimi i të dhënave
+
+Dashboard-i është ndërtuar në Microsoft Power BI. Pas fazave 1 dhe 2, ekzekutoni:
+
+```powershell
+.\.venv\Scripts\python.exe phase3/01_build_dashboard.py
+```
+
+Hapni `phase3/powerbi/Profilet_e_komunave.pbip` në Power BI Desktop dhe klikoni **Refresh now**. Modeli ruan shtegun e plotë të dosjes `data/processed`, prandaj skripti duhet ekzekutuar përsëri në çdo kompjuter tjetër. Ekzekutimi i mbishkruan ndryshimet e bëra me dorë në projektin PBIP.
+
+| Faqja | Përmbajtja |
+|---|---|
+| Përmbledhje | Treguesit kryesorë, popullsia sipas vitit dhe vendbanimit, ndryshimi sipas komunës, vegzat |
+| Struktura | Piramida e moshave dhe raporti gjinor, me filtra për vitin, vendbanimin dhe komunën |
+| Gjeneratat | Ruajtja e gjeneratave sipas gjinisë dhe komunës |
+| Shumëdimensionale | Katër dimensione në një grafik me flluska dhe tabela me shkallë ngjyrash për pesë tregues |
+
+Për shikim pa ekzekutuar skriptat, hapni `phase3/powerbi/Profilet_e_komunave.pbix`, që i ka të dhënat brenda. Mos klikoni **Refresh**, sepse ai kërkon CSV-të në kompjuterin ku u ndërtua.
+
+### Vizualizimi sipas tipeve të të dhënave
+
+| Tipi | Shembull | Grafiku | Arsyeja |
+|---|---|---|---|
+| Kategorik nominal | Komuna, gjinia, vendbanimi | Shtylla horizontale të renditura | Krahason kategori pa renditje natyrore |
+| Kategorik ordinal | Grupmosha | Piramida e moshave, grafiku vijor | Ruan rendin e moshave |
+| Numerik | Popullsia, përqindjet | Karta, histograme, boxplot | Tregon madhësinë dhe shpërndarjen |
+| Kohor | 2011 dhe 2024 | Shtylla sipas vitit | Ka vetëm dy regjistrime, prandaj nuk vizatohet trend |
+| Shumëdimensional | Profili i komunës | Flluska, tabela me shkallë ngjyrash, heatmap, scatter matrix | Lidh disa tregues njëherësh |
+
+**Vizualizimi statik:** shtatë grafikët PNG të fazës 2, të kopjuar te `phase3/figures/`. **Vizualizimi interaktiv:** dashboard-i në Power BI, me filtra dhe filtrim mes grafikëve.
+
+### Vegzat
+
+1. [Tabela burimore në ASKdata](https://askdata.rks-gov.net/pxweb/sq/ASKdata/ASKdata__Census%20population__1_Demographic_Characteristics/census2024_13.px/)
+2. [Agjencia e Statistikave të Kosovës](https://ask.rks-gov.net/)
+3. [Kodi i projektit në GitHub](https://github.com/ElmaShabani/PVDH_Profilet_e_komunave_te_Kosoves)
+4. [Tipet e vizualizimeve në Power BI](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-types-for-reports-and-q-and-a)
 
 ### Trajtimi i kërkesës për mostrimin
 

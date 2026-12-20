@@ -1,0 +1,289 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "expressions": [
+      {
+        "name": "DataFolder",
+        "kind": "m",
+        "expression": "\"C:\\Users\\Admin\\OneDrive\\Desktop\\PVDH\\PVDH_Profilet_e_komunave_te_Kosoves\\data\\processed\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "Komunat",
+        "columns": [
+          {
+            "name": "Komuna",
+            "dataType": "string",
+            "sourceColumn": "Komuna",
+            "summarizeBy": "none",
+            "isKey": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Komunat",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Burimi = Csv.Document(File.Contents(DataFolder & \"\\exploration\\municipal_profile.csv\"), [Delimiter=\",\", Encoding=65001]),",
+                "    Titujt = Table.PromoteHeaders(Burimi, [PromoteAllScalars=true]),",
+                "    Zgjedhja = Table.SelectColumns(Titujt, {\"municipality\"}),",
+                "    Riemertimi = Table.RenameColumns(Zgjedhja, {{\"municipality\", \"Komuna\"}}),",
+                "    Tipet = Table.TransformColumnTypes(Riemertimi, {{\"Komuna\", type text}})",
+                "in",
+                "    Tipet"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Popullsia",
+        "columns": [
+          {
+            "name": "Komuna",
+            "dataType": "string",
+            "sourceColumn": "Komuna",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Viti",
+            "dataType": "int64",
+            "sourceColumn": "Viti",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Vendbanimi",
+            "dataType": "string",
+            "sourceColumn": "Vendbanimi",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Gjinia",
+            "dataType": "string",
+            "sourceColumn": "Gjinia",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Grupmosha",
+            "dataType": "string",
+            "sourceColumn": "Grupmosha",
+            "summarizeBy": "none",
+            "sortByColumn": "MoshaNr"
+          },
+          {
+            "name": "MoshaNr",
+            "dataType": "int64",
+            "sourceColumn": "MoshaNr",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Grupi i madh",
+            "dataType": "string",
+            "sourceColumn": "Grupi i madh",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Popullsia",
+            "dataType": "double",
+            "sourceColumn": "Popullsia",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Popullsia",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Burimi = Csv.Document(File.Contents(DataFolder & \"\\analysis\\population_analysis_ready.csv\"), [Delimiter=\",\", Encoding=65001]),",
+                "    Titujt = Table.PromoteHeaders(Burimi, [PromoteAllScalars=true]),",
+                "    // Only municipalities enumerated in both censuses (excludes the four northern ones).",
+                "    Te_krahasueshme = List.Buffer(Komunat[Komuna]),",
+                "    Filtrimi = Table.SelectRows(Titujt, each List.Contains(Te_krahasueshme, [municipality])),",
+                "    Vendbanimi = Table.AddColumn(Filtrimi, \"Vendbanimi\", each if [settlement_type] = \"urban\" then \"Urban\" else \"Rural\", type text),",
+                "    Gjinia = Table.AddColumn(Vendbanimi, \"Gjinia\", each if [sex] = \"female\" then \"Femra\" else \"Meshkuj\", type text),",
+                "    Renditja = Table.AddColumn(Gjinia, \"MoshaNr\", each Number.FromText(Text.Select(Text.BeforeDelimiter([age_group], \"-\"), {\"0\"..\"9\"})), Int64.Type),",
+                "    Riemertimi = Table.RenameColumns(Renditja, {{\"municipality\", \"Komuna\"}, {\"year\", \"Viti\"}, {\"age_group\", \"Grupmosha\"}, {\"age_band\", \"Grupi i madh\"}, {\"population\", \"Popullsia\"}}),",
+                "    Zgjedhja = Table.SelectColumns(Riemertimi, {\"Komuna\", \"Viti\", \"Vendbanimi\", \"Gjinia\", \"Grupmosha\", \"MoshaNr\", \"Grupi i madh\", \"Popullsia\"}),",
+                "    Tipet = Table.TransformColumnTypes(Zgjedhja, {{\"Komuna\", type text}, {\"Viti\", Int64.Type}, {\"Grupmosha\", type text}, {\"Grupi i madh\", type text}, {\"Popullsia\", type number}}, \"en-US\")",
+                "in",
+                "    Tipet"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Banorë",
+            "expression": "SUM(Popullsia[Popullsia])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Banorë 2011",
+            "expression": "CALCULATE([Banorë], Popullsia[Viti] = 2011)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Banorë 2024",
+            "expression": "CALCULATE([Banorë], Popullsia[Viti] = 2024)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Ndryshimi %",
+            "expression": "DIVIDE([Banorë 2024] - [Banorë 2011], [Banorë 2011])",
+            "formatString": "+0.0%;-0.0%;0.0%"
+          },
+          {
+            "name": "Femra",
+            "expression": "CALCULATE([Banorë], Popullsia[Gjinia] = \"Femra\")",
+            "formatString": "#,0;#,0"
+          },
+          {
+            "name": "Meshkuj",
+            "expression": "-CALCULATE([Banorë], Popullsia[Gjinia] = \"Meshkuj\")",
+            "formatString": "#,0;#,0"
+          },
+          {
+            "name": "Meshkuj për 100 femra",
+            "expression": "DIVIDE(-[Meshkuj], [Femra]) * 100",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Ruajtja %",
+            "expression": "CALCULATE(DIVIDE(SUM(Gjeneratat[Gjenerata 2024]), SUM(Gjeneratat[Gjenerata 2011])), Gjeneratat[Gjinia] = \"Gjithsej\")",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Ruajtja femra %",
+            "expression": "CALCULATE(DIVIDE(SUM(Gjeneratat[Gjenerata 2024]), SUM(Gjeneratat[Gjenerata 2011])), Gjeneratat[Gjinia] = \"Femra\")",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Ruajtja meshkuj %",
+            "expression": "CALCULATE(DIVIDE(SUM(Gjeneratat[Gjenerata 2024]), SUM(Gjeneratat[Gjenerata 2011])), Gjeneratat[Gjinia] = \"Meshkuj\")",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Ruajtja 15–29 %",
+            "expression": "CALCULATE([Ruajtja %], Gjeneratat[Gjenerata] = \"15–29 vjeç në 2011\")",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Fëmijë 0–14 %",
+            "expression": "DIVIDE(CALCULATE([Banorë], Popullsia[Viti] = 2024, Popullsia[Grupi i madh] = \"0-14\"), [Banorë 2024])",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Të moshuar 65+ %",
+            "expression": "DIVIDE(CALCULATE([Banorë], Popullsia[Viti] = 2024, Popullsia[Grupi i madh] = \"65+\"), [Banorë 2024])",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Urbane %",
+            "expression": "DIVIDE(CALCULATE([Banorë], Popullsia[Viti] = 2024, Popullsia[Vendbanimi] = \"Urban\"), [Banorë 2024]) + 0",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Ngjyra e ndryshimit",
+            "expression": "IF([Ndryshimi %] < 0, \"#c42f30\", \"#1757ac\")",
+            "isHidden": true
+          }
+        ]
+      },
+      {
+        "name": "Gjeneratat",
+        "columns": [
+          {
+            "name": "Komuna",
+            "dataType": "string",
+            "sourceColumn": "Komuna",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Gjenerata",
+            "dataType": "string",
+            "sourceColumn": "Gjenerata",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Gjinia",
+            "dataType": "string",
+            "sourceColumn": "Gjinia",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Gjenerata 2011",
+            "dataType": "double",
+            "sourceColumn": "Gjenerata 2011",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Gjenerata 2024",
+            "dataType": "double",
+            "sourceColumn": "Gjenerata 2024",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Gjeneratat",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Burimi = Csv.Document(File.Contents(DataFolder & \"\\exploration\\cohort_summary.csv\"), [Delimiter=\",\", Encoding=65001]),",
+                "    Titujt = Table.PromoteHeaders(Burimi, [PromoteAllScalars=true]),",
+                "    Totali = Table.SelectRows(Titujt, each [settlement_type] = \"all\"),",
+                "    Gjenerata = Table.AddColumn(Totali, \"Gjenerata\", each if [cohort_group] = \"children_2011_0_14\" then \"0–14 vjeç në 2011\" else if [cohort_group] = \"young_adults_2011_15_29\" then \"15–29 vjeç në 2011\" else \"30–49 vjeç në 2011\", type text),",
+                "    Gjinia = Table.AddColumn(Gjenerata, \"Gjinia\", each if [sex] = \"female\" then \"Femra\" else if [sex] = \"male\" then \"Meshkuj\" else \"Gjithsej\", type text),",
+                "    Riemertimi = Table.RenameColumns(Gjinia, {{\"municipality\", \"Komuna\"}, {\"population_2011\", \"Gjenerata 2011\"}, {\"population_2024_estimated\", \"Gjenerata 2024\"}}),",
+                "    Zgjedhja = Table.SelectColumns(Riemertimi, {\"Komuna\", \"Gjenerata\", \"Gjinia\", \"Gjenerata 2011\", \"Gjenerata 2024\"}),",
+                "    Tipet = Table.TransformColumnTypes(Zgjedhja, {{\"Komuna\", type text}, {\"Gjenerata 2011\", type number}, {\"Gjenerata 2024\", type number}}, \"en-US\")",
+                "in",
+                "    Tipet"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "Popullsia_Komunat",
+        "fromTable": "Popullsia",
+        "fromColumn": "Komuna",
+        "toTable": "Komunat",
+        "toColumn": "Komuna"
+      },
+      {
+        "name": "Gjeneratat_Komunat",
+        "fromTable": "Gjeneratat",
+        "fromColumn": "Komuna",
+        "toTable": "Komunat",
+        "toColumn": "Komuna"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      }
+    ]
+  }
+}

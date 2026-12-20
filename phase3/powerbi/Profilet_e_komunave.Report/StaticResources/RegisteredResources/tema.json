@@ -1,0 +1,14 @@
+{
+  "name": "Profilet",
+  "dataColors": [
+    "#257de0",
+    "#f47230",
+    "#1baf7a",
+    "#4a3aa7",
+    "#e87ba4",
+    "#4a5568"
+  ],
+  "background": "#ffffff",
+  "foreground": "#191919",
+  "tableAccent": "#257de0"
+}
